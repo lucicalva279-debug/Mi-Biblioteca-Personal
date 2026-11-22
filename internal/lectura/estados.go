@@ -1,54 +1,67 @@
+// Package lectura define el estado de lectura de un libro:
+// Pendiente, Leyendo o Terminado.
+//
+// En la entrega 1 este paquete tenía funciones sueltas (ValidarEstado, etc.).
+// Ahora el estado es un tipo propio (Estado) con sus propios métodos.
 package lectura
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
 
-// Comprueba si el estado ingresado es válido.
-func ValidarEstado(estado string) bool {
-	// Retorna true solo si coincide con una de estas tres palabras.
-	return estado == "Pendiente" ||
-		estado == "Leyendo" ||
-		estado == "Terminado"
+// Estado es el estado de lectura de un libro.
+// Es un string con nombre propio para que el compilador no deje mezclarlo
+// por accidente con cualquier otro texto (por ejemplo, con un título).
+type Estado string
+
+// Los tres estados válidos. Son constantes para no escribir los textos a mano
+// en cada lugar y evitar errores de ortografía.
+const (
+	Pendiente Estado = "Pendiente"
+	Leyendo   Estado = "Leyendo"
+	Terminado Estado = "Terminado"
+)
+
+// ErrEstadoInvalido se devuelve cuando el estado no es Pendiente, Leyendo ni Terminado.
+// Es una variable exportada para que otros paquetes puedan comprobarla con errors.Is.
+var ErrEstadoInvalido = errors.New("el estado ingresado no es válido")
+
+// Todos devuelve los estados válidos, en orden.
+// Devuelve un slice porque el orden importa: así el menú y el resumen siempre
+// muestran Pendiente, Leyendo y Terminado en el mismo orden.
+func Todos() []Estado {
+	return []Estado{Pendiente, Leyendo, Terminado}
 }
 
-// Cambia el estado de lectura de un libro.
-func ActualizarEstado(estados []string, indice int, nuevoEstado string) error {
-	// Evita buscar un cajón negativo o un número mayor a los libros que tenemos.
-	if indice < 0 || indice >= len(estados) {
-		return fmt.Errorf("el libro no existe")
+// EsValido indica si el estado es uno de los tres permitidos.
+// Antes era la función suelta ValidarEstado; ahora es un método del propio Estado.
+// Usa receptor de valor porque solo lee: no necesita cambiar nada.
+func (e Estado) EsValido() bool {
+	switch e {
+	case Pendiente, Leyendo, Terminado:
+		return true
 	}
-	// Si el estado es inventado, frena el código y devuelve error.
-	if !ValidarEstado(nuevoEstado) {
-		return fmt.Errorf("el estado ingresado no es válido")
-	}
-	//Como todo salió bien y sí se cambió, avisa que no hubo ningún error "nil".
-	estados[indice] = nuevoEstado
-	return nil
+	return false
 }
 
-// Muestra los libros que tienen un estado determinado.
-func ConsultarPorEstado(titulos, autores, estados []string, estado string) []string {
-	var resultado []string
-	// Recorre las listas posición por posición (0, 1, 2...).
-	for i := 0; i < len(estados); i++ {
-		// Si el estado del libro actual es igual al que estamos buscando...
-		if estados[i] == estado {
-			// Une el Título y el Autor con un guion y lo mete a la lista de resultados.
-			resultado = append(resultado, titulos[i]+" - "+autores[i])
+// String permite mostrar el estado con fmt.Println como un texto normal.
+func (e Estado) String() string {
+	return string(e)
+}
+
+// ParseEstado convierte el texto que escribe el usuario en un Estado.
+// Acepta mayúsculas o minúsculas ("leyendo" también sirve).
+// Si el texto no coincide con ninguno, devuelve ErrEstadoInvalido.
+func ParseEstado(texto string) (Estado, error) {
+	// Se quitan espacios y se pasa a minúsculas para comparar sin importar cómo escribió.
+	limpio := strings.ToLower(strings.TrimSpace(texto))
+	for _, e := range Todos() {
+		if strings.ToLower(string(e)) == limpio {
+			return e, nil
 		}
 	}
-	return resultado // Devuelve la lista con todos los libros que coincidieron.
-}
-
-// Cuenta los libros que tienen un estado determinado.
-func ContarPorEstado(estados []string, estado string) int {
-	contador := 0
-	// "for range" revisa cada elemento de la lista uno por uno de forma automática.
-	// Ignoramos el índice con el guion bajo (_) porque nos importa el texto (estadoLibro).
-	for _, estadoLibro := range estados {
-		// Si el estado de este libro es el que buscamos, sumamos 1 al contador.
-		if estadoLibro == estado {
-			contador++
-		}
-	}
-	return contador // Devuelve la cantidad de libros que coincidieron.
+	// %w envuelve el error original: así quien lo reciba puede usar errors.Is.
+	return "", fmt.Errorf("%w (opciones: Pendiente, Leyendo, Terminado)", ErrEstadoInvalido)
 }

@@ -36,7 +36,7 @@ func newObra(titulo, autor string) (Obra, error) {
 }
 
 // Titulo devuelve el título.
-// Receptor de VALOR: solo lee, no modifica nada, y Obra es pequeña, así que copiarla es barato.
+// Receptor de VALOR: solo lee, no modifica nada
 func (o Obra) Titulo() string { return o.titulo }
 
 // Autor devuelve el autor. Receptor de valor por la misma razón que Titulo.
@@ -68,7 +68,7 @@ func (o *Obra) SetAutor(autor string) error {
 }
 
 // SetEstado cambia el estado de lectura. Devuelve error si el estado no es válido.
-// Es la versión como método de ActualizarEstado de la entrega 1. Receptor de puntero porque modifica.
+// Receptor de puntero porque modifica.
 func (o *Obra) SetEstado(nuevo lectura.Estado) error {
 	if !nuevo.EsValido() {
 		return fmt.Errorf("%w: %q", lectura.ErrEstadoInvalido, nuevo)

@@ -2,9 +2,9 @@ package catalogo
 
 import "errors"
 
-// Errores del catálogo. Son variables exportadas ("centinelas") para que quien
+// Errores del catálogo. Son variables exportadas para que quien
 // llame a una función pueda comprobar qué pasó con errors.Is, en lugar de
-// comparar textos, que es frágil.
+// comparar textos.
 var (
 	// ErrDatosInvalidos se devuelve cuando falta un dato obligatorio o tiene un valor imposible
 	// (título vacío, páginas en 0, etc.).

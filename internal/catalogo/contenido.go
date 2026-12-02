@@ -1,21 +1,15 @@
 // Package catalogo administra los libros de la biblioteca personal.
-//
 // Tiene la interfaz Contenido, los tipos que la cumplen (Libro y Audiolibro),
 // la parte común de ambos (Obra) y la colección que los guarda (Biblioteca).
 package catalogo
 
 import "mi-biblioteca-personal/internal/lectura"
 
-// Contenido es lo que puede guardar la biblioteca: cualquier cosa que se pueda leer
-// o escuchar y que tenga título, autor y estado de lectura.
-//
 // Decidí usar una interfaz aquí porque Libro y Audiolibro se comportan distinto
 // en Descripcion() y Tipo(), pero la Biblioteca los trata igual. Así puede guardar
 // los dos en un solo slice ([]Contenido) y llamar a sus métodos sin preguntar
 // qué tipo es cada uno. Eso se llama polimorfismo.
-//
-// La interfaz es pequeña a propósito: solo tiene lo que la Biblioteca y el menú
-// necesitan. No incluye SetTitulo ni SetAutor porque ningún código que usa la
+// No incluye SetTitulo ni SetAutor porque ningún código que usa la
 // interfaz los necesita.
 type Contenido interface {
 	// Titulo devuelve el título.

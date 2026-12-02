@@ -1,6 +1,7 @@
 // Package menu contiene el menú interactivo de la biblioteca.
-// Es la única parte del programa que habla con el usuario: muestra el menú, lee lo
-// que escribe y muestra los resultados. La lógica está en los paquetes catalogo y lectura.
+// Es la única parte del programa que habla con el usuario.
+//
+//	La lógica está en los paquetes catalogo y lectura.
 package menu
 
 import (
@@ -217,8 +218,7 @@ func eliminar(scanner *bufio.Scanner, b *catalogo.Biblioteca) {
 	fmt.Println("Libro eliminado correctamente.")
 }
 
-// mostrarError imprime el error. Usa errors.Is para reconocer el error "no encontrado"
-// y mostrar el mismo mensaje de la entrega 1; los demás se imprimen tal cual.
+// mostrarError imprime el error. Usa errors.Is para reconocer el error "no encontrado".
 func mostrarError(err error) {
 	if errors.Is(err, catalogo.ErrNoEncontrado) {
 		fmt.Println("No se encontró el libro.")

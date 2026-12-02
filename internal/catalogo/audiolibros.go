@@ -2,8 +2,8 @@ package catalogo
 
 import "fmt"
 
-// Audiolibro es un libro que se escucha. En lugar de páginas tiene una duración en minutos.
-// Es la segunda implementación de la interfaz Contenido (la primera es Libro).
+// En lugar de páginas tiene una duración en minutos.
+// Es la segunda implementación de la interfaz Contenido.
 // Igual que Libro, incrusta a Obra para reutilizar título, autor y estado.
 type Audiolibro struct {
 	Obra

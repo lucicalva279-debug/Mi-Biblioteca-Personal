@@ -4,8 +4,7 @@ Programa en Go, para consola, que sirve para llevar el registro de mis libros y 
 
 Proyecto del curso Programación Orientada a Objetos (Go).
 
-- **Aprendizaje Autónomo 1:** diseño del sistema con funciones y paquetes.
-- **Aprendizaje Autónomo 2 (esta versión):** el sistema programado con structs, métodos, constructores, slices y maps, encapsulación, manejo de errores e interfaces.
+- **Aprendizaje Autónomo 2: el sistema programado con structs, métodos, constructores, slices y maps, encapsulación, manejo de errores e interfaces.
 
 ## Cómo ejecutarlo
 

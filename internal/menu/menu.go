@@ -1,7 +1,5 @@
 // Package menu contiene el menú interactivo de la biblioteca.
 // Es la única parte del programa que habla con el usuario.
-//
-//	La lógica está en los paquetes catalogo y lectura.
 package menu
 
 import (

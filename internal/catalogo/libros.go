@@ -2,6 +2,7 @@ package catalogo
 
 import "fmt"
 
+// Libro es un libro en papel (o digital) con número de páginas.
 // Incrusta a Obra, por eso ya tiene Titulo(), Autor(), Estado() y sus setters
 // sin que yo tenga que escribirlos otra vez.
 type Libro struct {

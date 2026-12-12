@@ -5,31 +5,46 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi Biblioteca Personal</title>
 <style>
-  body { font-family: Georgia, "Times New Roman", serif; background: #f7f5f0; color: #2b2b2b; margin: 0; }
+  /* Paleta: café (texto, botones principales) y rosa (fondos, detalles) */
+  :root {
+    --fondo: #fbf1ee;      /* crema rosado */
+    --tarjeta: #fffaf8;
+    --borde: #e5cfc8;
+    --cafe: #5b3d30;       /* texto principal */
+    --cafe-medio: #8f5a45; /* botones principales */
+    --cafe-claro: #efe0d8;
+    --rosa: #f6dce1;
+    --rosa-fuerte: #b5546b; /* números y detalles */
+    --suave: #7d6358;      /* texto secundario */
+  }
+  body { font-family: Georgia, "Times New Roman", serif; background: var(--fondo); color: var(--cafe); margin: 0; }
   main { max-width: 920px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { margin: 0 0 4px; font-size: 28px; }
-  .sub { color: #666; margin: 0 0 20px; }
+  h1 { margin: 0 0 4px; font-size: 30px; color: var(--cafe); }
+  h1::after { content: ""; display: block; width: 72px; height: 4px; background: var(--rosa-fuerte); border-radius: 2px; margin-top: 8px; }
+  .sub { color: var(--suave); margin: 12px 0 20px; }
   .resumen { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
-  .chip { background: #fff; border: 1px solid #d9d4c7; border-radius: 8px; padding: 8px 14px; }
-  .chip b { font-size: 20px; display: block; }
-  section { background: #fff; border: 1px solid #d9d4c7; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
-  h2 { margin: 0 0 12px; font-size: 18px; }
+  .chip { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 16px; color: var(--suave); }
+  .chip b { font-size: 22px; display: block; color: var(--rosa-fuerte); }
+  section { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 12px; padding: 16px; margin-bottom: 20px; }
+  h2 { margin: 0 0 12px; font-size: 19px; color: var(--cafe-medio); }
   form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
-  label { display: flex; flex-direction: column; font-size: 13px; color: #555; gap: 4px; }
-  input, select, button { font: inherit; padding: 7px 9px; border: 1px solid #bdb7a8; border-radius: 6px; background: #fff; }
-  button { cursor: pointer; background: #dce9f7; border-color: #8daFd3; }
-  button.peligro { background: #f8dcdc; border-color: #d39a9a; }
-  button:hover { filter: brightness(0.97); }
-  #mensaje { margin-top: 12px; padding: 9px 12px; border-radius: 6px; display: none; }
-  #mensaje.ok { display: block; background: #e1f0e1; border: 1px solid #8fb78f; }
-  #mensaje.error { display: block; background: #fbe3e3; border: 1px solid #d39a9a; }
+  label { display: flex; flex-direction: column; font-size: 13px; color: var(--suave); gap: 4px; }
+  input, select, button { font: inherit; padding: 7px 9px; border: 1px solid #d9c0b6; border-radius: 8px; background: #fff; color: var(--cafe); }
+  input:focus, select:focus { outline: 2px solid #e3a9b6; outline-offset: 1px; }
+  button { cursor: pointer; background: var(--rosa); border-color: #dba9b4; }
+  button[type=submit] { background: var(--cafe-medio); border-color: var(--cafe-medio); color: #fff; }
+  button.peligro { background: var(--cafe-claro); border-color: #c9a898; }
+  button:hover { filter: brightness(0.96); }
+  #mensaje { margin-top: 12px; padding: 9px 12px; border-radius: 8px; display: none; }
+  #mensaje.ok { display: block; background: var(--cafe-claro); border: 1px solid #c9a58f; }
+  #mensaje.error { display: block; background: #fbe0e4; border: 1px solid #d9a0ac; }
   table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #ece8dc; vertical-align: middle; }
-  th { font-size: 13px; color: #666; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #f0e1db; vertical-align: middle; }
+  th { font-size: 13px; color: var(--suave); }
   .acciones { display: flex; gap: 6px; }
-  .vacio { color: #777; padding: 12px 0; }
+  .vacio { color: var(--suave); padding: 12px 0; }
   .filtro { margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
-  small { color: #777; }
+  small { color: var(--suave); }
 </style>
 </head>
 <body>

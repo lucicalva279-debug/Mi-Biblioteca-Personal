@@ -59,17 +59,19 @@ go run ./cmd/demo
 
 Todos reciben y responden JSON. Cuando algo sale mal responden `{"error": "..."}` con el código HTTP que corresponde.
 
-| # | Servicio | Qué hace | Respuestas |
-|---|---|---|---|
-| 1 | `GET /contenidos` | Lista todos los libros y audiolibros | 200 |
-| 2 | `POST /contenidos` | Registra un libro o un audiolibro | 201, 400, 409 |
-| 3 | `GET /contenidos/{titulo}` | Consulta uno por título | 200, 404 |
-| 4 | `PATCH /contenidos/{titulo}` | Corrige autor, páginas o minutos | 200, 400, 404 |
-| 5 | `PUT /contenidos/{titulo}/estado` | Cambia el estado de lectura | 200, 400, 404 |
-| 6 | `DELETE /contenidos/{titulo}` | Elimina | 200, 404 |
-| 7 | `GET /estados` | Dice qué estados existen | 200 |
-| 8 | `GET /estados/{estado}/contenidos` | Lista los que están en un estado | 200, 400 |
-| 9 | `GET /resumen` | Total y cantidad por estado | 200 |
+| # | Servicio | JSON que recibe | Qué responde | Códigos |
+|---|---|---|---|---|
+| 1 | `GET /contenidos` | — | Lista de libros y audiolibros | 200 |
+| 2 | `POST /contenidos` | `tipo`, `titulo`, `autor` y `paginas` o `minutos` | El contenido creado | 201, 400, 409 |
+| 3 | `GET /contenidos/{titulo}` | — | Un contenido | 200, 404 |
+| 4 | `PATCH /contenidos/{titulo}` | `autor`, `paginas` o `minutos` (solo lo que se quiere cambiar) | El contenido actualizado | 200, 400, 404 |
+| 5 | `PUT /contenidos/{titulo}/estado` | `estado` | El contenido con el estado nuevo | 200, 400, 404 |
+| 6 | `DELETE /contenidos/{titulo}` | — | Mensaje de confirmación | 200, 404 |
+| 7 | `GET /estados` | — | Estados válidos | 200 |
+| 8 | `GET /estados/{estado}/contenidos` | — | Lista de los que están en ese estado | 200, 400 |
+| 9 | `GET /resumen` | — | Total y cantidad por estado | 200 |
+
+`GET`, `POST`, `PUT`, `PATCH` y `DELETE` son los métodos HTTP: dicen qué se quiere hacer (consultar, crear, cambiar, cambiar solo una parte y eliminar). Los códigos son los de la web: 200 salió bien, 201 se creó, 400 la solicitud está mal hecha, 404 no existe, 409 ya existe.
 
 Para probarlos desde la terminal hice un programa de demostración, `cmd/demo`, que llama a los 9 servicios en orden, muestra el JSON que envía y la respuesta que recibe, y al final lanza solicitudes simultáneas. Con el servidor andando en una terminal, en otra:
 
@@ -94,9 +96,9 @@ Respuesta de ejemplo al registrar un libro:
 
 ### Por qué elegí estos servicios
 
-Son las operaciones que ya tenía el menú de consola (registrar, listar, buscar, cambiar estado, consultar por estado, contar, eliminar), convertidas en servicios. Dejé fuera a propósito lo que el sistema no hace: usuarios, préstamos y base de datos. Son la misma funcionalidad que en las entregas anteriores, así la entrega 3 es el mismo sistema con otra forma de usarlo.
+El menú de consola tenía 8 opciones: 7 funciones (registrar, mostrar, buscar, cambiar estado, consultar por estado, contar y eliminar) y la 8, que es Salir y no se convierte en servicio. Esas 7 funciones pasaron a ser servicios (1, 2, 3, 5, 6, 8 y 9 de la tabla). Dejé fuera a propósito lo que el sistema no hace: usuarios, préstamos y base de datos. Son la misma funcionalidad que en las entregas anteriores, así la entrega 3 es el mismo sistema con otra forma de usarlo.
 
-Agregué dos que el menú no tenía:
+Agregué dos que el menú no tenía (4 y 7 de la tabla), y con eso son 7 + 2 = 9:
 
 - **`GET /estados`**: quien use la API necesita saber qué valores acepta `PUT .../estado`.
 - **`PATCH /contenidos/{titulo}`**: corrige datos sin borrar y volver a registrar. Es además el servicio que usa los setters (`SetAutor`, `SetPaginas`, `SetMinutos`), así que muestra que el JSON nunca toca los campos directamente.

@@ -1,5 +1,8 @@
 // Package lectura define el estado de lectura de un libro:
-// El estado es un tipo propio (Estado) con sus propios métodos.
+// Pendiente, Leyendo o Terminado.
+//
+// En la entrega 1 este paquete tenía funciones sueltas (ValidarEstado, etc.).
+// Ahora el estado es un tipo propio (Estado) con sus propios métodos.
 package lectura
 
 import (
@@ -8,6 +11,7 @@ import (
 	"strings"
 )
 
+// Estado es el estado de lectura de un libro.
 // Es un string con nombre propio para que el compilador no deje mezclarlo
 // por accidente con cualquier otro texto (por ejemplo, con un título).
 type Estado string
@@ -25,7 +29,8 @@ const (
 var ErrEstadoInvalido = errors.New("el estado ingresado no es válido")
 
 // Todos devuelve los estados válidos, en orden.
-// Devuelve un slice porque el orden importa
+// Devuelve un slice porque el orden importa: así el menú y el resumen siempre
+// muestran Pendiente, Leyendo y Terminado en el mismo orden.
 func Todos() []Estado {
 	return []Estado{Pendiente, Leyendo, Terminado}
 }

@@ -30,6 +30,8 @@ func NewServidor(b *catalogo.Biblioteca) *Servidor {
 // Los patrones con método ("GET /contenidos") y con {variables} requieren Go 1.22 o superior.
 func (s *Servidor) Rutas() http.Handler {
 	mux := http.NewServeMux()
+	// La página de inicio. "{$}" significa "exactamente /": sin eso, GET / atendería cualquier dirección.
+	mux.HandleFunc("GET /{$}", s.pagina)
 	mux.HandleFunc("GET /contenidos", s.listar)                        // 1. listar todo
 	mux.HandleFunc("POST /contenidos", s.crear)                        // 2. registrar libro o audiolibro
 	mux.HandleFunc("GET /contenidos/{titulo}", s.obtener)              // 3. consultar uno

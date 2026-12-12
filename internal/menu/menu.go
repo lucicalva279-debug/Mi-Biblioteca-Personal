@@ -1,5 +1,6 @@
 // Package menu contiene el menú interactivo de la biblioteca.
-// Es la única parte del programa que habla con el usuario.
+// Es la única parte del programa que habla con el usuario: muestra el menú, lee lo
+// que escribe y muestra los resultados. La lógica está en los paquetes catalogo y lectura.
 package menu
 
 import (
@@ -52,7 +53,7 @@ func Iniciar() {
 		case 5:
 			consultarPorEstado(scanner, biblioteca)
 		case 6:
-			contarPorEstado(biblioteca)
+			contarPorEstado(scanner, biblioteca)
 		case 7:
 			eliminar(scanner, biblioteca)
 		case 8:
@@ -194,13 +195,25 @@ func consultarPorEstado(scanner *bufio.Scanner, b *catalogo.Biblioteca) {
 	mostrarResultados(libros)
 }
 
-// contarPorEstado muestra cuántos libros hay en cada estado.
-// No pregunta nada: usa Resumen, que devuelve un map con la cantidad de cada estado.
-func contarPorEstado(b *catalogo.Biblioteca) {
+// contarPorEstado muestra cuántos libros hay en un estado y un resumen de los tres.
+func contarPorEstado(scanner *bufio.Scanner, b *catalogo.Biblioteca) {
+	texto := pedir(scanner, "Estado que desea contar: ")
+	estado, err := lectura.ParseEstado(texto)
+	if err != nil {
+		mostrarError(err)
+		return
+	}
+	cantidad, err := b.ContarPorEstado(estado)
+	if err != nil {
+		mostrarError(err)
+		return
+	}
+	fmt.Println("Cantidad de libros:", cantidad)
+
+	// Resumen devuelve un map: se recorre lectura.Todos() (un slice) para que los
+	// estados salgan siempre en el mismo orden, porque un map no garantiza el orden.
+	fmt.Println("Resumen general:")
 	resumen := b.Resumen()
-	fmt.Println("Cantidad de libros por estado:")
-	// Se recorre lectura.Todos() (un slice) para que los estados salgan siempre en el
-	// mismo orden, porque un map no garantiza el orden.
 	for _, e := range lectura.Todos() {
 		fmt.Printf("  %s: %d\n", e, resumen[e])
 	}
@@ -216,7 +229,8 @@ func eliminar(scanner *bufio.Scanner, b *catalogo.Biblioteca) {
 	fmt.Println("Libro eliminado correctamente.")
 }
 
-// mostrarError imprime el error. Usa errors.Is para reconocer el error "no encontrado".
+// mostrarError imprime el error. Usa errors.Is para reconocer el error "no encontrado"
+// y mostrar el mismo mensaje de la entrega 1; los demás se imprimen tal cual.
 func mostrarError(err error) {
 	if errors.Is(err, catalogo.ErrNoEncontrado) {
 		fmt.Println("No se encontró el libro.")

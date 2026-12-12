@@ -1,38 +1,105 @@
 # Mi Biblioteca Personal
 
-Programa en Go, para consola, que sirve para llevar el registro de mis libros y audiolibros: guardar su título y autor y saber cuáles están pendientes, cuáles estoy leyendo y cuáles ya terminé.
+Sistema en Go para llevar el registro de mis libros y audiolibros: título, autor y si está pendiente, lo estoy leyendo o ya lo terminé. Empezó como un programa de consola y en esta última entrega lo expuse también como servicio web que recibe y responde JSON.
 
-Proyecto del curso Programación Orientada a Objetos (Go).
+Proyecto del curso Programación Orientada a Objetos (Go), UIDE.
 
-- **Aprendizaje Autónomo 2: el sistema programado con structs, métodos, constructores, slices y maps, encapsulación, manejo de errores e interfaces.
+| | |
+|---|---|
+| Autora | Luciana Calva |
+| Carrera | Ingeniería en Ciberseguridad |
+| Entrega | Evaluación en Contacto con el Docente: Generación de Servicios Web del Sistema |
+| Fecha | Diciembre de 2026 |
+| Modalidad | Individual |
+
+## Cómo se fue armando
+
+| Entrega | Qué agregué |
+|---|---|
+| Aprendizaje Autónomo 1 | Diseño con funciones y paquetes. Los libros vivían en tres listas sueltas. |
+| Aprendizaje Autónomo 2 | Structs, métodos, constructores, encapsulación, errores e interfaz `Contenido`. |
+| Esta entrega | Servicios web con JSON, concurrencia con candado y pruebas de servicios. |
+
+## Objetivo
+
+Que una persona pueda administrar su biblioteca desde la consola o desde cualquier programa que sepa hablar HTTP, usando **la misma lógica** en los dos casos. La consola y la web no se escriben dos veces: las dos usan el paquete `catalogo`.
 
 ## Cómo ejecutarlo
 
-Requiere Go instalado.
+Requiere Go 1.22 o superior (las rutas del tipo `GET /contenidos/{titulo}` no existen en versiones anteriores). Se revisa con `go version`.
 
 ```
 go build ./...
 go vet ./...
 go test ./...
+```
+
+Menú de consola:
+
+```
 go run ./cmd/biblioteca
 ```
 
-## Qué hace
+Servidor web (queda escuchando en http://localhost:8080):
 
-El programa muestra un menú en la consola:
+```
+go run ./cmd/servidor
+go run ./cmd/servidor -addr :9090      # para usar otro puerto
+```
 
-| Opción | Qué hace |
-|---|---|
-| 1 | Registrar un libro o un audiolibro |
-| 2 | Mostrar todos los libros |
-| 3 | Buscar un libro por título |
-| 4 | Cambiar el estado de lectura (Pendiente, Leyendo, Terminado) |
-| 5 | Consultar los libros que están en un estado |
-| 6 | Mostrar cuántos libros hay en cada estado (Pendiente, Leyendo y Terminado) |
-| 7 | Eliminar un libro |
-| 8 | Salir |
+Con el servidor andando, se abre **http://localhost:8080** en el navegador: ahí hay una página para agregar libros y audiolibros, cambiar su estado, corregir el autor y eliminarlos. Cada botón llama a uno de los servicios de abajo.
 
-Los datos viven en memoria mientras el programa está abierto. No hay base de datos, cuentas de usuario ni Internet (se dejó fuera a propósito).
+Demostración de los servicios por terminal (con el servidor andando en otra terminal):
+
+```
+go run ./cmd/demo
+```
+
+## Servicios web
+
+Todos reciben y responden JSON. Cuando algo sale mal responden `{"error": "..."}` con el código HTTP que corresponde.
+
+| # | Servicio | Qué hace | Respuestas |
+|---|---|---|---|
+| 1 | `GET /contenidos` | Lista todos los libros y audiolibros | 200 |
+| 2 | `POST /contenidos` | Registra un libro o un audiolibro | 201, 400, 409 |
+| 3 | `GET /contenidos/{titulo}` | Consulta uno por título | 200, 404 |
+| 4 | `PATCH /contenidos/{titulo}` | Corrige autor, páginas o minutos | 200, 400, 404 |
+| 5 | `PUT /contenidos/{titulo}/estado` | Cambia el estado de lectura | 200, 400, 404 |
+| 6 | `DELETE /contenidos/{titulo}` | Elimina | 200, 404 |
+| 7 | `GET /estados` | Dice qué estados existen | 200 |
+| 8 | `GET /estados/{estado}/contenidos` | Lista los que están en un estado | 200, 400 |
+| 9 | `GET /resumen` | Total y cantidad por estado | 200 |
+
+Para probarlos desde la terminal hice un programa de demostración, `cmd/demo`, que llama a los 9 servicios en orden, muestra el JSON que envía y la respuesta que recibe, y al final lanza solicitudes simultáneas. Con el servidor andando en una terminal, en otra:
+
+```
+go run ./cmd/demo
+```
+
+Espera un Enter entre paso y paso (con `-sin-pausas` corre todo seguido).
+
+Respuesta de ejemplo al registrar un libro:
+
+```json
+{
+  "tipo": "Libro",
+  "titulo": "Drácula",
+  "autor": "Bram Stoker",
+  "estado": "Pendiente",
+  "paginas": 418,
+  "descripcion": "Libro: Drácula - Bram Stoker - Pendiente (418 páginas)"
+}
+```
+
+### Por qué elegí estos servicios
+
+Son las operaciones que ya tenía el menú de consola (registrar, listar, buscar, cambiar estado, consultar por estado, contar, eliminar), convertidas en servicios. Dejé fuera a propósito lo que el sistema no hace: usuarios, préstamos y base de datos. Son la misma funcionalidad que en las entregas anteriores, así la entrega 3 es el mismo sistema con otra forma de usarlo.
+
+Agregué dos que el menú no tenía:
+
+- **`GET /estados`**: quien use la API necesita saber qué valores acepta `PUT .../estado`.
+- **`PATCH /contenidos/{titulo}`**: corrige datos sin borrar y volver a registrar. Es además el servicio que usa los setters (`SetAutor`, `SetPaginas`, `SetMinutos`), así que muestra que el JSON nunca toca los campos directamente.
 
 ## Estructura
 
@@ -40,169 +107,125 @@ Los datos viven en memoria mientras el programa está abierto. No hay base de da
 mi-biblioteca-personal/
 ├── go.mod
 ├── README.md
-├── cmd/biblioteca/main.go           # package main: solo arranca el programa
+├── docs/
+│   └── diagrama-clases.png
+├── cmd/
+│   ├── biblioteca/main.go     # arranca el menú de consola
+│   ├── servidor/main.go       # arranca el servidor web
+│   └── demo/main.go           # cliente que prueba los servicios y la concurrencia
 └── internal/
-    ├── catalogo/
-    │   ├── contenido.go             # interfaz Contenido
-    │   ├── obra.go                  # struct Obra (parte común) y sus métodos
-    │   ├── libros.go                # struct Libro
-    │   ├── audiolibros.go           # struct Audiolibro
-    │   ├── biblioteca.go            # struct Biblioteca (la colección)
-    │   ├── errores.go               # errores del catálogo
-    │   └── catalogo_test.go         # pruebas
-    ├── lectura/
-    │   ├── estados.go               # tipo Estado y sus métodos
-    │   └── estados_test.go          # pruebas
-    └── menu/
-        └── menu.go                  # menú interactivo en consola
+    ├── catalogo/              # Obra, Libro, Audiolibro, Biblioteca, interfaz Contenido, errores
+    ├── lectura/               # tipo Estado
+    ├── menu/                  # menú de consola
+    └── api/                   # servicios web
+        ├── api.go             # tabla de rutas
+        ├── pagina.go          # entrega la página de inicio (GET /)
+        ├── web/index.html     # página de inicio (formulario y tabla)
+        ├── handlers.go        # un método por servicio
+        ├── json.go            # formato del JSON y errores -> códigos HTTP
+        └── api_test.go        # pruebas de servicios, aceptación y concurrencia
 ```
 
-Un solo módulo de Go (`go.mod`) y un paquete por cada módulo del sistema, igual que en el Aprendizaje Autónomo 1. No se usan paquetes de terceros, solo la biblioteca estándar de Go.
+## Diagrama de clases
 
-## Entidades
+![Diagrama de clases](docs/diagrama-clases.png)
 
-| Entidad | Paquete | Campos (no exportados) | Constructor | Para qué sirve |
-|---|---|---|---|---|
-| `Estado` | lectura | es un `string`: Pendiente, Leyendo o Terminado | `ParseEstado(texto)` | El estado de lectura de un libro. |
-| `Obra` | catalogo | `titulo`, `autor`, `estado` | `newObra(titulo, autor)` (interno) | Lo que tienen en común todos los libros. |
-| `Libro` | catalogo | `Obra` (incrustada), `paginas` | `NewLibro(titulo, autor, paginas)` | Un libro con número de páginas. |
-| `Audiolibro` | catalogo | `Obra` (incrustada), `minutos` | `NewAudiolibro(titulo, autor, minutos)` | Un libro que se escucha, con duración. |
-| `Biblioteca` | catalogo | `contenidos []Contenido` | `NewBiblioteca()` | La colección que guarda todos los libros. |
+Cómo leerlo: `Libro` y `Audiolibro` incrustan a `Obra` (rombo negro) y cumplen la interfaz `Contenido` (línea punteada con triángulo). `Biblioteca` guarda una lista de `Contenido` (rombo blanco) y la usa `Servidor`. El menú de consola usa esa misma `Biblioteca`; no se dibujó para no llenar el diagrama.
+
+`Ficha` es la copia de datos que la biblioteca le da a la API; la API la convierte en JSON. Los detalles de esa decisión están más abajo.
 
 ## Decisiones de diseño
 
-### 1. Por qué estas entidades
+### 1. Un programa para la consola y otro para la web
 
-En el Aprendizaje Autónomo 1 guardaba cada libro en **tres listas sueltas** (`titulos`, `autores` y `estados`) y tenía que cuidar que la misma posición fuera el mismo libro. Si me equivocaba al borrar una de las tres, los datos se mezclaban. Un struct agrupa los datos de un libro en un solo valor, y el problema desaparece.
+`cmd/biblioteca` y `cmd/servidor` son dos programas separados que comparten `internal/catalogo`. Podría haber agregado un `-web` al mismo `main`, pero preferí no mezclar un programa que lee del teclado con uno que se queda escuchando conexiones. Así el menú de las entregas anteriores quedó intacto y sigue funcionando.
 
-- **`Libro` y `Audiolibro`:** los dos son "algo que se lee o se escucha" y comparten título, autor y estado, pero cada uno tiene un dato propio (páginas o minutos). Por eso son dos entidades.
-- **`Obra`:** es la parte común. La incrusté en `Libro` y en `Audiolibro` para no repetir los tres campos ni sus métodos.
-- **`Estado`:** lo convertí en un tipo propio para que el compilador no deje mezclar un estado con cualquier otro texto, y para que `Pendiente`, `Leyendo` y `Terminado` sean constantes y no textos escritos a mano en varios lugares.
-- **`Biblioteca`:** es la colección. Antes las tres listas vivían dentro del menú; ahora el menú solo la usa.
+### 2. La API es una capa fina sobre `catalogo`
 
-### 2. Receptor de valor o de puntero
+El paquete `api` no tiene reglas de negocio. Cada servicio hace tres cosas: lee el JSON, llama a un método de `catalogo` y escribe la respuesta. Validar títulos, evitar duplicados o rechazar estados inválidos sigue pasando en `catalogo`, por eso la consola y la web se comportan igual. Si la validación estuviera en los handlers, tendría que escribirla dos veces y las dos versiones se irían separando.
 
-Regla que seguí: **si el método solo lee, receptor de valor; si modifica, receptor de puntero.**
+### 3. El JSON no sale directo de los structs
 
-| Método | Receptor | Por qué |
-|---|---|---|
-| `Titulo()`, `Autor()`, `Estado()`, `Paginas()`, `Minutos()` | valor | Solo leen. Los structs son pequeños y copiarlos es barato. |
-| `Tipo()`, `Descripcion()` | valor | Solo arman un texto con los datos. |
-| `SetTitulo()`, `SetAutor()`, `SetEstado()`, `SetPaginas()`, `SetMinutos()` | puntero | Modifican el libro. Con receptor de valor cambiarían una copia y el cambio se perdería. |
-| `EsValido()`, `String()` (de `Estado`) | valor | `Estado` es un texto y los métodos solo lo leen. |
-| Todos los de `Biblioteca` | puntero | Ver abajo. |
+Los campos de `Libro` y `Obra` empiezan con minúscula (encapsulación), y `encoding/json` ignora los campos no exportados: un `Libro` convertido a JSON saldría como `{}`. Había dos salidas: volver públicos los campos, que rompe la encapsulación de la entrega 2, o armar un struct aparte para la respuesta. Elegí lo segundo (`contenidoJSON`, con etiquetas como `json:"titulo"`). Además, así la forma del JSON queda separada de la estructura interna y puedo cambiar una sin romper la otra. Y `catalogo` no sabe nada de JSON ni de HTTP.
 
-**Biblioteca usa puntero incluso en los métodos que solo leen.** Contiene un slice y, si se copiara por valor, un `Agregar` sobre la copia no se vería en la original. Con puntero siempre hay una sola biblioteca. Además, `NewBiblioteca()` devuelve un `*Biblioteca`.
+### 4. Concurrencia: un candado dentro de `Biblioteca`
 
-**Los constructores devuelven puntero** (`*Libro`, `*Audiolibro`) porque los setters tienen receptor de puntero y la biblioteca debe guardar el mismo libro, no copias. Por eso solo `*Libro` cumple la interfaz `Contenido` (los métodos con receptor de puntero no son parte del conjunto de métodos del valor).
+En Go cada solicitud HTTP corre en su propia goroutine, así que varias pueden tocar la misma `Biblioteca` a la vez. Un `append` simultáneo sobre el mismo slice puede perder libros o hacer fallar el programa.
 
-Ejemplo del código (`obra.go`):
+Lo resolví con un `sync.RWMutex`:
 
-```go
-// Receptor de valor: solo lee.
-func (o Obra) Titulo() string { return o.titulo }
+- los métodos que **leen** usan `RLock`: muchos pueden leer al mismo tiempo;
+- los que **modifican** usan `Lock`: entra uno solo y los demás esperan.
 
-// Receptor de puntero: modifica la Obra original.
-func (o *Obra) SetTitulo(titulo string) error { ... }
-```
+Por qué así:
 
-### 3. Slice o map
+- **`RWMutex` y no `Mutex`.** En una biblioteca se consulta mucho más de lo que se modifica, y las lecturas no necesitan esperarse entre sí.
+- **El candado está dentro de `Biblioteca`, no en la API.** La protección viaja con los datos. Si mañana otro programa usa `Biblioteca`, queda protegido sin acordarse de nada. Si estuviera en la API, bastaría olvidarse en un handler para tener un error.
+- **Revisar y modificar con el mismo candado.** En `Agregar`, la comprobación de duplicado y el `append` van juntos. Si el candado se soltara entre las dos cosas, dos solicitudes con el mismo título podrían pasar la revisión a la vez y quedar repetidas. Lo comprueba `TestConcurrenciaDuplicados`: 30 solicitudes iguales a la vez, una sola se crea.
+- **Canales no.** Un canal serviría con un diseño donde una sola goroutine es dueña de los datos y las demás le piden cosas. Para un slice compartido que se consulta y se modifica, el candado es más corto y más fácil de explicar.
+- **`resumenSinCandado`.** `ContarPorEstado` necesita el resumen. Si llamara a `Resumen()` estando ya dentro de un `RLock`, pediría el candado dos veces; si en medio llega un escritor, las dos goroutines se esperan y el programa se congela. Por eso hay una versión interna que no pide el candado.
 
-- **Slice para guardar los libros** (`contenidos []Contenido`): el orden importa, porque los libros se muestran en el orden en que se registraron.
-- **Map para el resumen por estado** (`Resumen() map[lectura.Estado]int`): ahí sí se consulta por clave, `resumen[lectura.Leyendo]`. Se calcula cada vez a partir del slice, así nunca queda desactualizado.
-- **Slice para `lectura.Todos()`:** devuelve los tres estados en orden. Como un map no garantiza el orden, recorro este slice para que el resumen siempre salga Pendiente, Leyendo, Terminado.
-- **Por qué no usé un map por título** para buscar rápido: si cambiara un título con `SetTitulo`, el map quedaría desactualizado y tendría que mantener dos estructuras iguales, que es justo el problema de las tres listas. Para una biblioteca personal, recorrer el slice para buscar es suficiente.
+### 5. `Ficha`: la API no toca los objetos guardados
 
-### 4. Encapsulación
+Cuando el candado se suelta, otra solicitud puede modificar el libro. Si el handler guardara el `Contenido` y leyera sus datos después, podría leer a medias. Por eso `Biblioteca` entrega **copias** (`Ficha`) armadas dentro del candado. Las operaciones que cambian algo (`CambiarEstado`, `Editar`) también buscan y modifican dentro del mismo candado, así nadie puede eliminar el libro entre el "buscar" y el "cambiar".
 
-Todos los campos empiezan con minúscula (`titulo`, `autor`, `estado`, `paginas`, `minutos`, `contenidos`), así que **desde otros paquetes no se pueden cambiar directamente**. Se accede con métodos al estilo de Go: `Titulo()` para leer y `SetTitulo()` para modificar (sin la palabra `Get`).
+`Buscar` (que devuelve el objeto guardado) quedó para el menú de consola, que atiende a una persona a la vez; la API no lo usa.
 
-Los **setters tienen receptor de puntero y validan antes de modificar**: si el dato no es válido, devuelven un error y el valor **no cambia**. Ejemplo:
+### 6. Errores de `catalogo` a códigos HTTP
 
-```go
-func (o *Obra) SetTitulo(titulo string) error {
-	titulo = strings.TrimSpace(titulo)
-	if titulo == "" {
-		return fmt.Errorf("%w: el título es obligatorio", ErrDatosInvalidos)
-	}
-	o.titulo = titulo
-	return nil
-}
-```
+Los errores ya existían (`ErrNoEncontrado`, `ErrDuplicado`, `ErrDatosInvalidos`, `ErrEstadoInvalido`). La API los traduce en un solo lugar, `escribirError`, con `errors.Is`:
 
-Los constructores reutilizan los setters, así que la validación está en un solo lugar: si cambia una regla, se cambia una vez y vale para el constructor y para el setter.
-
-### 5. Manejo de errores
-
-- **Toda función que puede fallar devuelve `error`**, y quien la llama lo revisa: `NewLibro`, `Agregar`, `Buscar`, `Eliminar`, `PorEstado`, `ContarPorEstado`, `ParseEstado` y todos los setters.
-- **Errores con nombre** (`ErrDatosInvalidos`, `ErrDuplicado`, `ErrNoEncontrado`, `ErrEstadoInvalido`): se pueden comprobar con `errors.Is` en lugar de comparar textos.
-- **Se envuelven con `%w`** para agregar detalle sin perder el error original. Por ejemplo, `ErrNoEncontrado: "Don Quijote"`.
-- **El menú decide qué mostrar.** Con `errors.Is(err, catalogo.ErrNoEncontrado)` muestra "No se encontró el libro."; los demás errores se imprimen tal cual. Ningún error se ignora.
-- **Los datos inválidos nunca entran.** Un libro con título vacío, 0 páginas o un título repetido no llega a la biblioteca.
-
-### 6. Interfaz `Contenido`
-
-```go
-type Contenido interface {
-	Titulo() string
-	Autor() string
-	Estado() lectura.Estado
-	SetEstado(nuevo lectura.Estado) error
-	Tipo() string
-	Descripcion() string
-}
-```
-
-- **Dos implementaciones:** `*Libro` y `*Audiolibro`. Se diferencian en `Tipo()` y en `Descripcion()`:
-  - `Libro: Don Quijote - Cervantes - Pendiente (863 páginas)`
-  - `Audiolibro: Sapiens - Harari - Pendiente (15 h 00 min)`
-- **Uso polimórfico:** `Biblioteca` guarda un solo slice `[]Contenido` con los dos tipos mezclados. `Listar()` llama a `Descripcion()` de cada uno sin preguntar si es libro o audiolibro, y el menú llama a `SetEstado()` igual para los dos.
-- **La interfaz es pequeña:** solo tiene lo que la biblioteca y el menú necesitan. No incluye `SetTitulo` ni `SetAutor`.
-- **Comprobación del compilador:** en `contenido.go`, `var _ Contenido = (*Libro)(nil)` hace que el proyecto no compile si una implementación deja de cumplir la interfaz.
-
-### 7. Dependencias entre paquetes
-
-```
-main → menu → catalogo → lectura
-          └──────────────→ lectura
-```
-
-`main` usa a `menu`; `menu` usa a `catalogo` y a `lectura`; y `catalogo` usa a `lectura`. Las flechas van en un solo sentido, así que no hay importaciones circulares. `lectura` no importa a nadie, y `catalogo` importa a `lectura` porque cada libro tiene un `Estado`. En el Aprendizaje Autónomo 1 ambos paquetes eran independientes; ahora `catalogo` usa el tipo `Estado`, que es lo natural porque el estado es parte del libro.
-
-## De funciones sueltas a métodos
-
-Todas las funciones del Aprendizaje Autónomo 1 pasaron a ser métodos:
-
-| Aprendizaje Autónomo 1 (función) | Aprendizaje Autónomo 2 (método) |
+| Error | Código |
 |---|---|
-| `catalogo.AgregarLibro(...)` | `NewLibro(...)` / `NewAudiolibro(...)` + `Biblioteca.Agregar(c)` |
-| `catalogo.ListarLibros(...)` | `Biblioteca.Listar()` |
-| `catalogo.BuscarLibro(...)` | `Biblioteca.Buscar(titulo)` |
-| `catalogo.EliminarLibro(...)` | `Biblioteca.Eliminar(titulo)` |
-| `lectura.ValidarEstado(...)` | `Estado.EsValido()` y `lectura.ParseEstado(texto)` |
-| `lectura.ActualizarEstado(...)` | `Contenido.SetEstado(nuevo)` (`Obra.SetEstado`) |
-| `lectura.ConsultarPorEstado(...)` | `Biblioteca.PorEstado(estado)` |
-| `lectura.ContarPorEstado(...)` | `Biblioteca.ContarPorEstado(estado)` y `Biblioteca.Resumen()` (la opción 6 del menú usa `Resumen()` para mostrar los tres estados a la vez) |
-| `menu.Iniciar()` | `menu.Iniciar()` (igual, pero ahora más corto y con una función por opción) |
+| `ErrNoEncontrado` | 404 |
+| `ErrDuplicado` | 409 |
+| `ErrDatosInvalidos`, `ErrEstadoInvalido` | 400 |
+| cualquier otro | 500 |
 
-Lo que cambió con respecto al diseño del Aprendizaje Autónomo 1:
-- Ya no se pasan tres listas ni punteros a listas (`*[]string`) de una función a otra.
-- `Buscar` ya no devuelve un índice (o `-1`): devuelve el libro y un error.
-- La validación de estados la hacen los métodos; antes la hacía el menú.
-- Se agregó el `Audiolibro` y la pregunta del tipo al registrar.
+Hace falta `errors.Is` y no `==` porque los errores llegan envueltos con detalle (`fmt.Errorf("%w: %q", ...)`): el mensaje trae el título, así que ya no es idéntico al error base, pero `errors.Is` sigue reconociendo de qué tipo es. El 500 queda para lo que no es culpa de quien llamó.
+
+### 7. `PATCH` con punteros
+
+En `PATCH /contenidos/{titulo}` los campos del JSON son `*string` y `*int`. Con un `int` normal no podría distinguir "no mandaron páginas" de "mandaron 0". Con puntero, `nil` significa que no vino y solo se cambia lo que vino. Antes de cambiar nada se revisa todo, para que una edición inválida no deje cambios a medias (por ejemplo, autor válido y páginas negativas: no se cambia ninguno). Hay una prueba que lo comprueba.
+
+### 8. Otros detalles
+
+- **Constructores en vez de armar el struct en el handler.** `crear` usa `NewLibro` y `NewAudiolibro`, así que los datos de la web pasan por las mismas validaciones que los del menú.
+- **`DisallowUnknownFields`.** Si el cliente escribe `"titulos"` en vez de `"titulo"`, prefiero avisarle con un 400 que ignorarlo en silencio.
+- **Límite de 1 MB** al cuerpo de la solicitud y tiempos máximos en el servidor, para que un cliente no pueda quedarse conectado sin hacer nada.
+- **`ParseEstado`** acepta `leyendo`, `LEYENDO ` o `Leyendo`, porque en una API nadie debería recibir un error por una mayúscula.
+- **Listas vacías como `[]`, no `null`.** Es más cómodo para quien consume el JSON.
 
 ## Pruebas
 
 ```
 go test ./...
+go test -race ./...
 ```
 
-Las pruebas comprueban los constructores, que los setters rechacen datos inválidos sin cambiar el valor, el polimorfismo con libros y audiolibros mezclados, y el recorrido completo de la biblioteca: agregar, duplicado, buscar, cambiar estado, consultar, contar y eliminar.
+| Tipo | Dónde | Qué comprueba |
+|---|---|---|
+| Unitarias | `catalogo_test.go`, `estados_test.go` | Constructores, setters que rechazan datos inválidos, polimorfismo, operaciones de la biblioteca. |
+| Servicios | `api_test.go` (`TestServicios`, `TestErroresHTTP`) | Los 9 servicios con `net/http/httptest`, y 17 casos de error con su código HTTP. |
+| Aceptación | `TestEscenarioAceptacion` | Pasos de una persona: registrar, consultar, empezar a leer, ver el resumen, terminar, eliminar y comprobar que ya no está. |
+| Concurrencia | `TestConcurrenciaCrear`, `TestConcurrenciaDuplicados`, `TestConcurrenciaMezcla`, `TestBibliotecaConcurrente` | 100 creaciones a la vez, 30 duplicados a la vez, 150 solicitudes mezcladas y la biblioteca usada directamente desde 50 goroutines. |
 
-## Comentarios y documentación
+`go test -race` activa el detector de carreras de Go. Necesita un compilador de C (gcc) instalado y `CGO_ENABLED=1` (en PowerShell: `$env:CGO_ENABLED=1; go test -race ./...`).
 
-- Todo lo exportado (tipos, funciones, métodos, errores y constantes) tiene un comentario de documentación; los de funciones y tipos empiezan con su nombre (se puede ver con `go doc ./internal/catalogo`).
-- Las partes con decisiones o difíciles de entender llevan un comentario que explica el **porqué**: el tipo de receptor, por qué la `Biblioteca` usa un slice, por qué un constructor devuelve `nil` explícito, y para qué sirve la comprobación `var _ Contenido = ...`.
+Las pruebas están en `internal/api/api_test.go`, `internal/catalogo/catalogo_test.go` y `internal/lectura/estados_test.go`. Para ver el nombre de cada una: `go test -v ./...`.
+
+## Problemas que tuve
+
+- **`go test -race` no funcionaba en mi computadora** (Windows). Salía `-race requires cgo` y después `gcc not found`: el detector de carreras necesita un compilador de C. Instalé GCC (WinLibs) con `winget`, busqué su carpeta (`WinGet\Packages\...`) y la agregué a la variable de entorno `Path` para que la terminal reconociera `gcc`. Después de eso las pruebas de `api`, `catalogo` y `lectura` pasaron con `go test -race ./...` sin ningún `DATA RACE`.
+- **Conflicto en el README al subir a GitHub.** Hice `git pull` con cambios en los dos lados y Git dejó marcas de conflicto dentro del archivo, que subí por error. Lo corregí reemplazando el archivo completo por la versión limpia.
+- **Tres listas sueltas** (entrega 1): era fácil que quedaran desalineadas. Fue la razón de pasar a structs en la entrega 2.
+
+## Limitaciones
+
+- **Los datos viven en memoria.** Al cerrar el servidor se pierden. No hay base de datos porque no era parte del alcance; lo siguiente sería guardar en archivo o en una base de datos detrás de una interfaz.
+- **El título es el identificador.** Los títulos con `/` no se pueden usar en la dirección, y no hay `PATCH` para cambiar el título (obligaría a revisar duplicados).
+- **No hay usuarios ni autenticación.** Cualquiera que llegue al puerto puede modificar la biblioteca.
+- **El candado protege un solo proceso.** Si hubiera varias copias del servidor, cada una tendría su propia biblioteca.
 
 ## Autora
 

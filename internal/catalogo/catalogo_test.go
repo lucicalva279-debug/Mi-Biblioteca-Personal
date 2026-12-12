@@ -11,11 +11,11 @@ import (
 
 // TestConstructores comprueba que los constructores validan y dejan el libro listo.
 func TestConstructores(t *testing.T) {
-	libro, err := NewLibro("  Don Quijote ", "Cervantes", 863)
+	libro, err := NewLibro("  Drácula ", "Bram Stoker", 418)
 	if err != nil {
 		t.Fatalf("NewLibro válido devolvió error: %v", err)
 	}
-	if libro.Titulo() != "Don Quijote" {
+	if libro.Titulo() != "Drácula" {
 		t.Errorf("el título debería quedar sin espacios, quedó %q", libro.Titulo())
 	}
 	if libro.Estado() != lectura.Pendiente {
@@ -39,7 +39,7 @@ func TestConstructores(t *testing.T) {
 
 // TestSettersValidan comprueba que los setters rechazan datos inválidos y NO cambian el valor.
 func TestSettersValidan(t *testing.T) {
-	libro, _ := NewLibro("Don Quijote", "Cervantes", 863)
+	libro, _ := NewLibro("Drácula", "Bram Stoker", 418)
 
 	if err := libro.SetEstado("Abandonado"); !errors.Is(err, lectura.ErrEstadoInvalido) {
 		t.Errorf("SetEstado inválido: quiero ErrEstadoInvalido, obtuve %v", err)
@@ -58,7 +58,7 @@ func TestSettersValidan(t *testing.T) {
 	if err := libro.SetTitulo("   "); !errors.Is(err, ErrDatosInvalidos) {
 		t.Errorf("SetTitulo vacío: quiero ErrDatosInvalidos, obtuve %v", err)
 	}
-	if libro.Titulo() != "Don Quijote" {
+	if libro.Titulo() != "Drácula" {
 		t.Errorf("un título inválido no debe cambiar el título, quedó %q", libro.Titulo())
 	}
 }
@@ -67,7 +67,7 @@ func TestSettersValidan(t *testing.T) {
 // pero cada uno se describe a su manera.
 func TestPolimorfismo(t *testing.T) {
 	b := NewBiblioteca()
-	libro, _ := NewLibro("Don Quijote", "Cervantes", 863)
+	libro, _ := NewLibro("Drácula", "Bram Stoker", 418)
 	audio, _ := NewAudiolibro("Sapiens", "Harari", 90)
 	if err := b.Agregar(libro); err != nil {
 		t.Fatal(err)
@@ -80,7 +80,7 @@ func TestPolimorfismo(t *testing.T) {
 	if len(lineas) != 2 {
 		t.Fatalf("quiero 2 líneas, obtuve %d", len(lineas))
 	}
-	if lineas[0] != "Libro: Don Quijote - Cervantes - Pendiente (863 páginas)" {
+	if lineas[0] != "Libro: Drácula - Bram Stoker - Pendiente (418 páginas)" {
 		t.Errorf("descripción de Libro inesperada: %q", lineas[0])
 	}
 	if lineas[1] != "Audiolibro: Sapiens - Harari - Pendiente (1 h 30 min)" {
@@ -91,11 +91,11 @@ func TestPolimorfismo(t *testing.T) {
 // TestBiblioteca recorre agregar, duplicado, buscar, cambiar estado, consultar, contar y eliminar.
 func TestBiblioteca(t *testing.T) {
 	b := NewBiblioteca()
-	libro, _ := NewLibro("Don Quijote", "Cervantes", 863)
+	libro, _ := NewLibro("Drácula", "Bram Stoker", 418)
 	_ = b.Agregar(libro)
 
 	// Un título repetido (sin importar mayúsculas) no se puede agregar.
-	repetido, _ := NewLibro("DON QUIJOTE", "Otro", 10)
+	repetido, _ := NewLibro("DRÁCULA", "Otro", 10)
 	if err := b.Agregar(repetido); !errors.Is(err, ErrDuplicado) {
 		t.Errorf("duplicado: quiero ErrDuplicado, obtuve %v", err)
 	}
@@ -104,7 +104,7 @@ func TestBiblioteca(t *testing.T) {
 	}
 
 	// Buscar devuelve el MISMO libro, así que cambiarle el estado se refleja en la biblioteca.
-	encontrado, err := b.Buscar("don quijote")
+	encontrado, err := b.Buscar("drácula")
 	if err != nil {
 		t.Fatalf("Buscar devolvió error: %v", err)
 	}
@@ -116,7 +116,7 @@ func TestBiblioteca(t *testing.T) {
 		t.Errorf("ContarPorEstado(Terminado) = %d, %v; quiero 1", cantidad, err)
 	}
 	lista, _ := b.PorEstado(lectura.Terminado)
-	if len(lista) != 1 || lista[0] != "Don Quijote - Cervantes" {
+	if len(lista) != 1 || lista[0] != "Drácula - Bram Stoker" {
 		t.Errorf("PorEstado(Terminado) = %v", lista)
 	}
 	if _, err := b.PorEstado("Abandonado"); !errors.Is(err, lectura.ErrEstadoInvalido) {
@@ -130,13 +130,13 @@ func TestBiblioteca(t *testing.T) {
 	}
 
 	// Eliminar y comprobar que ya no existe.
-	if err := b.Eliminar("Don Quijote"); err != nil {
+	if err := b.Eliminar("Drácula"); err != nil {
 		t.Fatalf("Eliminar devolvió error: %v", err)
 	}
-	if _, err := b.Buscar("Don Quijote"); !errors.Is(err, ErrNoEncontrado) {
+	if _, err := b.Buscar("Drácula"); !errors.Is(err, ErrNoEncontrado) {
 		t.Errorf("tras eliminar, Buscar debe devolver ErrNoEncontrado, obtuve %v", err)
 	}
-	if err := b.Eliminar("Don Quijote"); !errors.Is(err, ErrNoEncontrado) {
+	if err := b.Eliminar("Drácula"); !errors.Is(err, ErrNoEncontrado) {
 		t.Errorf("eliminar dos veces: quiero ErrNoEncontrado, obtuve %v", err)
 	}
 }

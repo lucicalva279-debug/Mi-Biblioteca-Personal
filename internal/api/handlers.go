@@ -60,7 +60,7 @@ func (s *Servidor) crear(w http.ResponseWriter, r *http.Request) {
 }
 
 // obtener atiende GET /contenidos/{titulo}: devuelve uno solo, o 404 si no existe.
-// r.PathValue("titulo") ya viene decodificado: "El%20Quijote" llega como "El Quijote".
+// r.PathValue("titulo") ya viene decodificado: "Dr%C3%A1cula" llega como "Drácula".
 func (s *Servidor) obtener(w http.ResponseWriter, r *http.Request) {
 	ficha, err := s.biblioteca.FichaDe(r.PathValue("titulo"))
 	if err != nil {

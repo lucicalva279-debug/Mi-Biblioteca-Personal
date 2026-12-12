@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Biblioteca Personal</title>
+<style>
+  body { font-family: Georgia, "Times New Roman", serif; background: #f7f5f0; color: #2b2b2b; margin: 0; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  .sub { color: #666; margin: 0 0 20px; }
+  .resumen { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px; }
+  .chip { background: #fff; border: 1px solid #d9d4c7; border-radius: 8px; padding: 8px 14px; }
+  .chip b { font-size: 20px; display: block; }
+  section { background: #fff; border: 1px solid #d9d4c7; border-radius: 10px; padding: 16px; margin-bottom: 20px; }
+  h2 { margin: 0 0 12px; font-size: 18px; }
+  form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+  label { display: flex; flex-direction: column; font-size: 13px; color: #555; gap: 4px; }
+  input, select, button { font: inherit; padding: 7px 9px; border: 1px solid #bdb7a8; border-radius: 6px; background: #fff; }
+  button { cursor: pointer; background: #dce9f7; border-color: #8daFd3; }
+  button.peligro { background: #f8dcdc; border-color: #d39a9a; }
+  button:hover { filter: brightness(0.97); }
+  #mensaje { margin-top: 12px; padding: 9px 12px; border-radius: 6px; display: none; }
+  #mensaje.ok { display: block; background: #e1f0e1; border: 1px solid #8fb78f; }
+  #mensaje.error { display: block; background: #fbe3e3; border: 1px solid #d39a9a; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #ece8dc; vertical-align: middle; }
+  th { font-size: 13px; color: #666; }
+  .acciones { display: flex; gap: 6px; }
+  .vacio { color: #777; padding: 12px 0; }
+  .filtro { margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+  small { color: #777; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Mi Biblioteca Personal</h1>
+  <p class="sub">Esta página usa los mismos servicios web (JSON) que se explican en el informe.</p>
+
+  <div class="resumen" id="resumen"></div>
+
+  <section>
+    <h2>Agregar un libro o audiolibro</h2>
+    <form id="formulario">
+      <label>Tipo
+        <select id="tipo"><option value="libro">Libro</option><option value="audiolibro">Audiolibro</option></select>
+      </label>
+      <label>Título <input id="titulo" required></label>
+      <label>Autor <input id="autor" required></label>
+      <label id="etqPaginas">Páginas <input id="paginas" type="number" min="1"></label>
+      <label id="etqMinutos" style="display:none">Minutos <input id="minutos" type="number" min="1"></label>
+      <button type="submit">Agregar</button>
+    </form>
+    <div id="mensaje"></div>
+  </section>
+
+  <section>
+    <h2>Mi biblioteca</h2>
+    <div class="filtro">
+      <label style="flex-direction:row; align-items:center; gap:8px">Ver:
+        <select id="filtro"></select>
+      </label>
+    </div>
+    <div id="lista"></div>
+  </section>
+  <small>Servicios usados: GET /contenidos, POST /contenidos, PATCH y DELETE /contenidos/{titulo}, PUT /contenidos/{titulo}/estado, GET /estados, GET /estados/{estado}/contenidos y GET /resumen.</small>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let estados = [];
+
+// Llama a un servicio y devuelve {ok, codigo, datos}. Si hay error, datos.error trae el mensaje.
+async function llamar(metodo, ruta, cuerpo) {
+  const opciones = { method: metodo };
+  if (cuerpo) { opciones.headers = { 'Content-Type': 'application/json' }; opciones.body = JSON.stringify(cuerpo); }
+  const r = await fetch(ruta, opciones);
+  return { ok: r.ok, codigo: r.status, datos: await r.json() };
+}
+
+function avisar(texto, ok) {
+  const m = $('mensaje');
+  m.textContent = texto;
+  m.className = ok ? 'ok' : 'error';
+}
+
+async function cargarResumen() {
+  const { datos } = await llamar('GET', '/resumen');
+  const caja = $('resumen');
+  caja.innerHTML = '';
+  const items = [['Total', datos.total], ...estados.map(e => [e, datos.por_estado[e] ?? 0])];
+  for (const [nombre, n] of items) {
+    const d = document.createElement('div'); d.className = 'chip';
+    const b = document.createElement('b'); b.textContent = n;
+    d.append(b, nombre); caja.append(d);
+  }
+}
+
+async function cargarLista() {
+  const f = $('filtro').value;
+  const ruta = f ? '/estados/' + encodeURIComponent(f) + '/contenidos' : '/contenidos';
+  const { datos } = await llamar('GET', ruta);
+  const cont = $('lista');
+  cont.innerHTML = '';
+  if (!datos.length) { cont.innerHTML = '<div class="vacio">No hay libros para mostrar.</div>'; return; }
+  const tabla = document.createElement('table');
+  tabla.innerHTML = '<tr><th>Tipo</th><th>Título</th><th>Autor</th><th>Detalle</th><th>Estado</th><th></th></tr>';
+  for (const c of datos) {
+    const tr = document.createElement('tr');
+    const celda = t => { const td = document.createElement('td'); td.textContent = t; return td; };
+    tr.append(celda(c.tipo), celda(c.titulo), celda(c.autor), celda(c.paginas ? c.paginas + ' páginas' : Math.floor(c.minutos / 60) + ' h ' + (c.minutos % 60) + ' min'));
+
+    const sel = document.createElement('select');
+    for (const e of estados) { const o = new Option(e, e); if (e === c.estado) o.selected = true; sel.add(o); }
+    sel.onchange = async () => {
+      const r = await llamar('PUT', '/contenidos/' + encodeURIComponent(c.titulo) + '/estado', { estado: sel.value });
+      avisar(r.ok ? 'Estado de "' + c.titulo + '" cambiado a ' + sel.value + '.' : r.datos.error, r.ok);
+      refrescar();
+    };
+    const tdE = document.createElement('td'); tdE.append(sel); tr.append(tdE);
+
+    const editar = document.createElement('button'); editar.textContent = 'Editar autor';
+    editar.onclick = async () => {
+      const nuevo = prompt('Nuevo autor de "' + c.titulo + '":', c.autor);
+      if (nuevo === null) return;
+      const r = await llamar('PATCH', '/contenidos/' + encodeURIComponent(c.titulo), { autor: nuevo });
+      avisar(r.ok ? 'Autor actualizado.' : r.datos.error, r.ok);
+      refrescar();
+    };
+    const borrar = document.createElement('button'); borrar.textContent = 'Eliminar'; borrar.className = 'peligro';
+    borrar.onclick = async () => {
+      if (!confirm('¿Eliminar "' + c.titulo + '"?')) return;
+      const r = await llamar('DELETE', '/contenidos/' + encodeURIComponent(c.titulo));
+      avisar(r.ok ? r.datos.mensaje : r.datos.error, r.ok);
+      refrescar();
+    };
+    const tdA = document.createElement('td'); tdA.className = 'acciones'; tdA.append(editar, borrar); tr.append(tdA);
+    tabla.append(tr);
+  }
+  cont.append(tabla);
+}
+
+function refrescar() { cargarResumen(); cargarLista(); }
+
+$('tipo').onchange = () => {
+  const esLibro = $('tipo').value === 'libro';
+  $('etqPaginas').style.display = esLibro ? '' : 'none';
+  $('etqMinutos').style.display = esLibro ? 'none' : '';
+};
+
+$('formulario').onsubmit = async ev => {
+  ev.preventDefault();
+  const esLibro = $('tipo').value === 'libro';
+  const cuerpo = { tipo: $('tipo').value, titulo: $('titulo').value, autor: $('autor').value };
+  if (esLibro) cuerpo.paginas = Number($('paginas').value); else cuerpo.minutos = Number($('minutos').value);
+  const r = await llamar('POST', '/contenidos', cuerpo);
+  if (r.ok) { avisar('Se agregó "' + r.datos.titulo + '" (' + r.datos.estado + ').', true); $('formulario').reset(); $('tipo').onchange(); }
+  else avisar('Error ' + r.codigo + ': ' + r.datos.error, false);
+  refrescar();
+};
+$('filtro').onchange = cargarLista;
+
+(async () => {
+  estados = (await llamar('GET', '/estados')).datos.estados;
+  $('filtro').add(new Option('Todos', ''));
+  for (const e of estados) $('filtro').add(new Option(e, e));
+  refrescar();
+})();
+</script>
+</body>
+</html>
